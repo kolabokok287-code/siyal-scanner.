@@ -1,4 +1,4 @@
-name: Generer APK
+name: Scanner Siyal APK
 
 on:
   push:
@@ -19,32 +19,27 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Inspect Project
+        run: |
+          echo "=== PROJECT FILES ==="
+          ls -la
+          echo "=== SEARCH ANDROID FILES ==="
+          find . -maxdepth 5 -type f \( \
+            -name "settings.gradle" -o \
+            -name "settings.gradle.kts" -o \
+            -name "build.gradle" -o \
+            -name "build.gradle.kts" -o \
+            -name "gradlew" \
+          \) -print
 
       - name: Find Android Project
         run: |
-          PROJECT_DIR=$(find . -name settings.gradle -o -name settings.gradle.kts | head -1 | xargs dirname)
+          PROJECT=$(find . -name settings.gradle -o -name settings.gradle.kts | head -n 1)
 
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "Android Gradle project not found"
+          if [ -z "$PROJECT" ]; then
+            echo "Android project not found"
+            echo "Check the project files above"
             exit 1
           fi
 
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
-
-      - name: Build APK
-        run: |
-          cd "$PROJECT_DIR"
-          gradle assembleDebug
-
-      - name: Collect APK
-        run: |
-          mkdir -p apk-output
-          find "$PROJECT_DIR" -path "*/build/outputs/apk/debug/*.apk" -exec cp {} apk-output/ \;
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Scanner-Siyal-APK
-          path: apk-output/*.apk
+          echo "Found Android project: $PROJECT"
