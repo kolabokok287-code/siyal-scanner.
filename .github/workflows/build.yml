@@ -7,15 +7,483 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: 8.5
-      - run: gradle assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: siyal-scanner-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Create project files
+        run: |
+          mkdir -p $(dirname settings.gradle)
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "SiyalScanner"
+          include ':app'
+          EOF
+          mkdir -p $(dirname build.gradle)
+          cat > build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.2.2' apply false
+          }
+          EOF
+          mkdir -p $(dirname gradle.properties)
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=false
+          EOF
+          mkdir -p $(dirname app/build.gradle)
+          cat > app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.siyal.scanner'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId "com.siyal.scanner"
+                  minSdk 24
+                  targetSdk 33
+                  versionCode 1
+                  versionName "1.0"
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          EOF
+          mkdir -p $(dirname app/src/main/AndroidManifest.xml)
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+              <application
+                  android:allowBackup="false"
+                  android:label="Siyal Scanner"
+                  android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+                  <service
+                      android:name=".OverlayService"
+                      android:exported="false" />
+              </application>
+          </manifest>
+          EOF
+          mkdir -p $(dirname app/src/main/java/com/siyal/scanner/SignalEngine.java)
+          cat > app/src/main/java/com/siyal/scanner/SignalEngine.java <<'EOF'
+          package com.siyal.scanner;
+
+          import java.util.List;
+
+          public class SignalEngine {
+
+              public static class Result {
+                  public String signal = "WAIT";
+                  public int strength = 0;
+                  public String trend = "-";
+                  public String pattern = "-";
+                  public String quality = "Low";
+                  public String last = "-";
+              }
+
+              // 1 = bouji vet, -1 = bouji wouj, 0 = doji
+              public static Result analyze(List<Integer> c) {
+                  Result r = new Result();
+                  int n = c.size();
+                  if (n == 0) {
+                      r.pattern = "Antre bouji yo";
+                      return r;
+                  }
+                  int last = c.get(n - 1);
+                  r.last = last > 0 ? "Bullish" : (last < 0 ? "Bearish" : "Doji");
+                  if (n < 3) {
+                      r.pattern = "Bezwen omwen 3 bouji";
+                      return r;
+                  }
+
+                  int w = Math.min(6, n);
+                  int sum = 0;
+                  int dojis = 0;
+                  for (int i = n - w; i < n; i++) {
+                      int v = c.get(i);
+                      sum += v;
+                      if (v == 0) dojis++;
+                  }
+                  r.trend = sum >= 2 ? "Up" : (sum <= -2 ? "Down" : "Flat");
+
+                  int streak = 0;
+                  if (last != 0) {
+                      for (int i = n - 1; i >= 0 && c.get(i) == last; i--) streak++;
+                  }
+
+                  int alt = 0;
+                  for (int i = n - w + 1; i < n; i++) {
+                      int a = c.get(i);
+                      int b = c.get(i - 1);
+                      if (a != 0 && b != 0 && a != b) alt++;
+                  }
+
+                  String sig;
+                  String pat;
+                  int strength;
+
+                  if (last == 0) {
+                      sig = "WAIT";
+                      pat = "Doji (endesizyon)";
+                      strength = 20;
+                  } else if (w >= 4 && alt >= w - 1) {
+                      sig = "WAIT";
+                      pat = "Zigzag (mache lateral)";
+                      strength = 20;
+                  } else if (streak >= 5) {
+                      sig = last > 0 ? "SELL" : "BUY";
+                      pat = "Reversal posib (" + streak + " menm koulè)";
+                      strength = 45;
+                  } else if (streak >= 3) {
+                      sig = last > 0 ? "BUY" : "SELL";
+                      pat = "Momentum (" + streak + " bouji)";
+                      strength = 50 + streak * 6;
+                  } else if (streak == 2 && ((last > 0 && sum >= 2) || (last < 0 && sum <= -2))) {
+                      sig = last > 0 ? "BUY" : "SELL";
+                      pat = "Tandans + 2 bouji";
+                      strength = 55;
+                  } else {
+                      sig = "WAIT";
+                      pat = "Pa gen modèl klè";
+                      strength = 30;
+                  }
+
+                  strength -= dojis * 5;
+                  if (strength < 0) strength = 0;
+                  if (strength > 85) strength = 85; // pa gen anyen ki 100%
+
+                  r.signal = sig;
+                  r.pattern = pat;
+                  r.strength = strength;
+                  r.quality = strength >= 65 ? "Good" : (strength >= 45 ? "Medium" : "Low");
+                  return r;
+              }
+          }
+          EOF
+          mkdir -p $(dirname app/src/main/java/com/siyal/scanner/OverlayService.java)
+          cat > app/src/main/java/com/siyal/scanner/OverlayService.java <<'EOF'
+          package com.siyal.scanner;
+
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.Service;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.graphics.Color;
+          import android.graphics.PixelFormat;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.GradientDrawable;
+          import android.os.Build;
+          import android.os.IBinder;
+          import android.view.Gravity;
+          import android.view.MotionEvent;
+          import android.view.View;
+          import android.view.ViewGroup;
+          import android.view.WindowManager;
+          import android.widget.LinearLayout;
+          import android.widget.ProgressBar;
+          import android.widget.TextView;
+
+          import java.text.SimpleDateFormat;
+          import java.util.ArrayList;
+          import java.util.Date;
+          import java.util.List;
+          import java.util.Locale;
+
+          public class OverlayService extends Service {
+
+              private static final int GREEN = 0xFF2ECC71;
+              private static final int RED = 0xFFE74C3C;
+              private static final int GRAY = 0xFF7F8C8D;
+
+              private WindowManager wm;
+              private LinearLayout root;
+              private LinearLayout body;
+              private LinearLayout candleRow;
+              private WindowManager.LayoutParams lp;
+              private SharedPreferences prefs;
+              private final List<Integer> candles = new ArrayList<>();
+
+              private TextView tvWins, tvLosses, tvRate, tvSignal, tvStrength;
+              private TextView tvTrend, tvPattern, tvQuality, tvAmount;
+              private ProgressBar bar;
+
+              @Override
+              public IBinder onBind(Intent intent) {
+                  return null;
+              }
+
+              @Override
+              public int onStartCommand(Intent intent, int flags, int startId) {
+                  startAsForeground();
+                  if (root == null) {
+                      try {
+                          buildOverlay();
+                      } catch (Exception e) {
+                          stopSelf();
+                      }
+                  }
+                  return START_STICKY;
+              }
+
+              @Override
+              public void onDestroy() {
+                  super.onDestroy();
+                  if (wm != null && root != null) {
+                      try {
+                          wm.removeView(root);
+                      } catch (Exception ignored) {
+                      }
+                      root = null;
+                  }
+              }
+
+              private void startAsForeground() {
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      NotificationChannel ch = new NotificationChannel("scanner", "Scanner", NotificationManager.IMPORTANCE_LOW);
+                      NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                      nm.createNotificationChannel(ch);
+                  }
+                  Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                          ? new Notification.Builder(this, "scanner")
+                          : new Notification.Builder(this);
+                  Notification n = b.setContentTitle("Siyal Scanner aktif")
+                          .setContentText("Fenèt la ap mache")
+                          .setSmallIcon(android.R.drawable.ic_dialog_info)
+                          .build();
+                  startForeground(1, n);
+              }
+
+              // ---------- UI helpers ----------
+              private int dp(int v) {
+                  return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+              }
+
+              private GradientDrawable bg(int color, int radiusDp) {
+                  GradientDrawable g = new GradientDrawable();
+                  g.setColor(color);
+                  g.setCornerRadius(dp(radiusDp));
+                  return g;
+              }
+
+              private TextView tv(String text, int size, int color, boolean bold) {
+                  TextView v = new TextView(this);
+                  v.setText(text);
+                  v.setTextSize(size);
+                  v.setTextColor(color);
+                  if (bold) v.setTypeface(Typeface.DEFAULT_BOLD);
+                  return v;
+              }
+
+              private TextView btn(String text, int color, View.OnClickListener l) {
+                  TextView b = tv(text, 12, Color.WHITE, true);
+                  b.setGravity(Gravity.CENTER);
+                  b.setBackground(bg(color, 8));
+                  b.setPadding(dp(4), dp(9), dp(4), dp(9));
+                  b.setOnClickListener(l);
+                  return b;
+              }
+
+              private void addW(LinearLayout row, View v) {
+                  LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                  p.setMargins(dp(2), dp(2), dp(2), dp(2));
+                  row.addView(v, p);
+              }
+
+              private LinearLayout row() {
+                  LinearLayout r = new LinearLayout(this);
+                  r.setOrientation(LinearLayout.HORIZONTAL);
+                  return r;
+              }
+
+              // ---------- Build overlay ----------
+              private void buildOverlay() {
+                  prefs = getSharedPreferences("cfg", MODE_PRIVATE);
+                  wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+
+                  root = new LinearLayout(this);
+                  root.setOrientation(LinearLayout.VERTICAL);
+                  root.setPadding(dp(10), dp(8), dp(10), dp(10));
+                  root.setBackground(bg(0xEE0B1F17, 16));
+
+                  // Header (drag zone)
+                  LinearLayout header = row();
+                  header.setGravity(Gravity.CENTER_VERTICAL);
+                  TextView title = tv("● SIYAL SCANNER", 12, 0xFF7CFFB2, true);
+                  LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                  header.addView(title, tp);
+                  TextView min = tv("  —  ", 16, Color.WHITE, true);
+                  min.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          body.setVisibility(body.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+                      }
+                  });
+                  header.addView(min);
+                  TextView close = tv("  ✕  ", 16, 0xFFFF7675, true);
+                  close.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          stopSelf();
+                      }
+                  });
+                  header.addView(close);
+                  root.addView(header);
+
+                  header.setOnTouchListener(new View.OnTouchListener() {
+                      int sx, sy;
+                      float tx, ty;
+
+                      @Override
+                      public boolean onTouch(View v, MotionEvent e) {
+                          switch (e.getAction()) {
+                              case MotionEvent.ACTION_DOWN:
+                                  sx = lp.x;
+                                  sy = lp.y;
+                                  tx = e.getRawX();
+                                  ty = e.getRawY();
+                                  return true;
+                              case MotionEvent.ACTION_MOVE:
+                                  lp.x = sx + (int) (e.getRawX() - tx);
+                                  lp.y = sy + (int) (e.getRawY() - ty);
+                                  wm.updateViewLayout(root, lp);
+                                  return true;
+                              default:
+                                  return false;
+                          }
+                      }
+                  });
+
+                  body = new LinearLayout(this);
+                  body.setOrientation(LinearLayout.VERTICAL);
+                  root.addView(body);
+
+                  // Stats reyèl
+                  LinearLayout stats = row();
+                  tvWins = tv("", 13, GREEN, true);
+                  tvLosses = tv("", 13, RED, true);
+                  tvRate = tv("", 13, Color.WHITE, true);
+                  tvWins.setGravity(Gravity.CENTER);
+                  tvLosses.setGravity(Gravity.CENTER);
+                  tvRate.setGravity(Gravity.CENTER);
+                  addW(stats, tvWins);
+                  addW(stats, tvLosses);
+                  addW(stats, tvRate);
+                  body.addView(stats);
+
+                  // Siyal
+                  tvSignal = tv("WAIT", 30, GRAY, true);
+                  tvSignal.setGravity(Gravity.CENTER);
+                  tvSignal.setBackground(bg(0xFF12352A, 12));
+                  tvSignal.setPadding(dp(4), dp(8), dp(4), dp(8));
+                  LinearLayout.LayoutParams sp1 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                  sp1.topMargin = dp(6);
+                  body.addView(tvSignal, sp1);
+
+                  tvStrength = tv("", 11, 0xFFB2C9BE, false);
+                  body.addView(tvStrength);
+                  bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+                  bar.setMax(100);
+                  body.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)));
+
+                  tvTrend = tv("", 12, Color.WHITE, false);
+                  tvPattern = tv("", 12, Color.WHITE, false);
+                  tvQuality = tv("", 12, Color.WHITE, false);
+                  tvAmount = tv("", 12, 0xFFFFD166, true);
+                  body.addView(tvTrend);
+                  body.addView(tvPattern);
+                  body.addView(tvQuality);
+                  body.addView(tvAmount);
+
+                  // Dènye bouji
+                  candleRow = row();
+                  candleRow.setGravity(Gravity.CENTER_VERTICAL);
+                  candleRow.setMinimumHeight(dp(26));
+                  LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                  cp.topMargin = dp(6);
+                  body.addView(candleRow, cp);
+
+                  // Bouton antre bouji
+                  LinearLayout in = row();
+                  addW(in, btn("VÈT", GREEN, new Add(1)));
+                  addW(in, btn("WOUJ", RED, new Add(-1)));
+                  addW(in, btn("DOJI", GRAY, new Add(0)));
+                  addW(in, btn("↩", 0xFF34495E, new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          if (!candles.isEmpty()) candles.remove(candles.size() - 1);
+                          refresh();
+                      }
+                  }));
+                  body.addView(in);
+
+                  // Rezilta òdè
+                  TextView lbl = tv("Rezilta dènye òdè ou a:", 10, 0xFFB2C9BE, false);
+                  body.addView(lbl);
+                  LinearLayout res = row();
+                  addW(res, btn("✔ WIN", 0xFF1E8449, new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          record(true);
+                      }
+                  }));
+                  addW(res, btn("✘ LOSS", 0xFFA93226, new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          record(false);
+                      }
+                  }));
+                  body.addView(res);
+
+                  body.addView(tv("Pa konsèy finansye. Pa gen garanti.", 9, 0xFF7F8C8D, false));
+
+                  int type = Build.VERSION.SDK_INT >= 26
+                          ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                          : WindowManager.LayoutParams.TYPE_PHONE;
+                  lp = new WindowManager.LayoutParams(
+                          dp(260),
+                          WindowManager.LayoutParams.WRAP_CONTENT,
+                          type,
+                          WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                          PixelFormat.TRANSLUCENT);
+                  lp.gravity = Gravity.TOP | Gravity.START;
+                  lp.x = dp(10);
+                  lp.y = dp(120);
+
+                  wm.addView(root, lp);
+                  refresh();
+              }
+
+              private class Add implements View.OnClickListener {
+                  private final int v;
+
+                  Add(
