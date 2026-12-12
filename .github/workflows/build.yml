@@ -9,481 +9,110 @@ jobs:
       - uses: actions/checkout@v4
       - name: Create project files
         run: |
-          mkdir -p $(dirname settings.gradle)
-          cat > settings.gradle <<'EOF'
-          pluginManagement {
-              repositories {
-                  google()
-                  mavenCentral()
-                  gradlePluginPortal()
-              }
-          }
-          dependencyResolutionManagement {
-              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-          }
-          rootProject.name = "SiyalScanner"
-          include ':app'
+          base64 -d <<'EOF' | tar xz
+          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
           EOF
-          mkdir -p $(dirname build.gradle)
-          cat > build.gradle <<'EOF'
-          plugins {
-              id 'com.android.application' version '8.2.2' apply false
-          }
-          EOF
-          mkdir -p $(dirname gradle.properties)
-          cat > gradle.properties <<'EOF'
-          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
-          android.useAndroidX=false
-          EOF
-          mkdir -p $(dirname app/build.gradle)
-          cat > app/build.gradle <<'EOF'
-          plugins {
-              id 'com.android.application'
-          }
-
-          android {
-              namespace 'com.siyal.scanner'
-              compileSdk 34
-
-              defaultConfig {
-                  applicationId "com.siyal.scanner"
-                  minSdk 24
-                  targetSdk 33
-                  versionCode 1
-                  versionName "1.0"
-              }
-
-              compileOptions {
-                  sourceCompatibility JavaVersion.VERSION_17
-                  targetCompatibility JavaVersion.VERSION_17
-              }
-          }
-          EOF
-          mkdir -p $(dirname app/src/main/AndroidManifest.xml)
-          cat > app/src/main/AndroidManifest.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-
-              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-
-              <application
-                  android:allowBackup="false"
-                  android:label="Siyal Scanner"
-                  android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
-
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-
-                  <service
-                      android:name=".OverlayService"
-                      android:exported="false" />
-              </application>
-          </manifest>
-          EOF
-          mkdir -p $(dirname app/src/main/java/com/siyal/scanner/SignalEngine.java)
-          cat > app/src/main/java/com/siyal/scanner/SignalEngine.java <<'EOF'
-          package com.siyal.scanner;
-
-          import java.util.List;
-
-          public class SignalEngine {
-
-              public static class Result {
-                  public String signal = "WAIT";
-                  public int strength = 0;
-                  public String trend = "-";
-                  public String pattern = "-";
-                  public String quality = "Low";
-                  public String last = "-";
-              }
-
-              // 1 = bouji vet, -1 = bouji wouj, 0 = doji
-              public static Result analyze(List<Integer> c) {
-                  Result r = new Result();
-                  int n = c.size();
-                  if (n == 0) {
-                      r.pattern = "Antre bouji yo";
-                      return r;
-                  }
-                  int last = c.get(n - 1);
-                  r.last = last > 0 ? "Bullish" : (last < 0 ? "Bearish" : "Doji");
-                  if (n < 3) {
-                      r.pattern = "Bezwen omwen 3 bouji";
-                      return r;
-                  }
-
-                  int w = Math.min(6, n);
-                  int sum = 0;
-                  int dojis = 0;
-                  for (int i = n - w; i < n; i++) {
-                      int v = c.get(i);
-                      sum += v;
-                      if (v == 0) dojis++;
-                  }
-                  r.trend = sum >= 2 ? "Up" : (sum <= -2 ? "Down" : "Flat");
-
-                  int streak = 0;
-                  if (last != 0) {
-                      for (int i = n - 1; i >= 0 && c.get(i) == last; i--) streak++;
-                  }
-
-                  int alt = 0;
-                  for (int i = n - w + 1; i < n; i++) {
-                      int a = c.get(i);
-                      int b = c.get(i - 1);
-                      if (a != 0 && b != 0 && a != b) alt++;
-                  }
-
-                  String sig;
-                  String pat;
-                  int strength;
-
-                  if (last == 0) {
-                      sig = "WAIT";
-                      pat = "Doji (endesizyon)";
-                      strength = 20;
-                  } else if (w >= 4 && alt >= w - 1) {
-                      sig = "WAIT";
-                      pat = "Zigzag (mache lateral)";
-                      strength = 20;
-                  } else if (streak >= 5) {
-                      sig = last > 0 ? "SELL" : "BUY";
-                      pat = "Reversal posib (" + streak + " menm koulè)";
-                      strength = 45;
-                  } else if (streak >= 3) {
-                      sig = last > 0 ? "BUY" : "SELL";
-                      pat = "Momentum (" + streak + " bouji)";
-                      strength = 50 + streak * 6;
-                  } else if (streak == 2 && ((last > 0 && sum >= 2) || (last < 0 && sum <= -2))) {
-                      sig = last > 0 ? "BUY" : "SELL";
-                      pat = "Tandans + 2 bouji";
-                      strength = 55;
-                  } else {
-                      sig = "WAIT";
-                      pat = "Pa gen modèl klè";
-                      strength = 30;
-                  }
-
-                  strength -= dojis * 5;
-                  if (strength < 0) strength = 0;
-                  if (strength > 85) strength = 85; // pa gen anyen ki 100%
-
-                  r.signal = sig;
-                  r.pattern = pat;
-                  r.strength = strength;
-                  r.quality = strength >= 65 ? "Good" : (strength >= 45 ? "Medium" : "Low");
-                  return r;
-              }
-          }
-          EOF
-          mkdir -p $(dirname app/src/main/java/com/siyal/scanner/OverlayService.java)
-          cat > app/src/main/java/com/siyal/scanner/OverlayService.java <<'EOF'
-          package com.siyal.scanner;
-
-          import android.app.Notification;
-          import android.app.NotificationChannel;
-          import android.app.NotificationManager;
-          import android.app.Service;
-          import android.content.Intent;
-          import android.content.SharedPreferences;
-          import android.graphics.Color;
-          import android.graphics.PixelFormat;
-          import android.graphics.Typeface;
-          import android.graphics.drawable.GradientDrawable;
-          import android.os.Build;
-          import android.os.IBinder;
-          import android.view.Gravity;
-          import android.view.MotionEvent;
-          import android.view.View;
-          import android.view.ViewGroup;
-          import android.view.WindowManager;
-          import android.widget.LinearLayout;
-          import android.widget.ProgressBar;
-          import android.widget.TextView;
-
-          import java.text.SimpleDateFormat;
-          import java.util.ArrayList;
-          import java.util.Date;
-          import java.util.List;
-          import java.util.Locale;
-
-          public class OverlayService extends Service {
-
-              private static final int GREEN = 0xFF2ECC71;
-              private static final int RED = 0xFFE74C3C;
-              private static final int GRAY = 0xFF7F8C8D;
-
-              private WindowManager wm;
-              private LinearLayout root;
-              private LinearLayout body;
-              private LinearLayout candleRow;
-              private WindowManager.LayoutParams lp;
-              private SharedPreferences prefs;
-              private final List<Integer> candles = new ArrayList<>();
-
-              private TextView tvWins, tvLosses, tvRate, tvSignal, tvStrength;
-              private TextView tvTrend, tvPattern, tvQuality, tvAmount;
-              private ProgressBar bar;
-
-              @Override
-              public IBinder onBind(Intent intent) {
-                  return null;
-              }
-
-              @Override
-              public int onStartCommand(Intent intent, int flags, int startId) {
-                  startAsForeground();
-                  if (root == null) {
-                      try {
-                          buildOverlay();
-                      } catch (Exception e) {
-                          stopSelf();
-                      }
-                  }
-                  return START_STICKY;
-              }
-
-              @Override
-              public void onDestroy() {
-                  super.onDestroy();
-                  if (wm != null && root != null) {
-                      try {
-                          wm.removeView(root);
-                      } catch (Exception ignored) {
-                      }
-                      root = null;
-                  }
-              }
-
-              private void startAsForeground() {
-                  if (Build.VERSION.SDK_INT >= 26) {
-                      NotificationChannel ch = new NotificationChannel("scanner", "Scanner", NotificationManager.IMPORTANCE_LOW);
-                      NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-                      nm.createNotificationChannel(ch);
-                  }
-                  Notification.Builder b = Build.VERSION.SDK_INT >= 26
-                          ? new Notification.Builder(this, "scanner")
-                          : new Notification.Builder(this);
-                  Notification n = b.setContentTitle("Siyal Scanner aktif")
-                          .setContentText("Fenèt la ap mache")
-                          .setSmallIcon(android.R.drawable.ic_dialog_info)
-                          .build();
-                  startForeground(1, n);
-              }
-
-              // ---------- UI helpers ----------
-              private int dp(int v) {
-                  return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
-              }
-
-              private GradientDrawable bg(int color, int radiusDp) {
-                  GradientDrawable g = new GradientDrawable();
-                  g.setColor(color);
-                  g.setCornerRadius(dp(radiusDp));
-                  return g;
-              }
-
-              private TextView tv(String text, int size, int color, boolean bold) {
-                  TextView v = new TextView(this);
-                  v.setText(text);
-                  v.setTextSize(size);
-                  v.setTextColor(color);
-                  if (bold) v.setTypeface(Typeface.DEFAULT_BOLD);
-                  return v;
-              }
-
-              private TextView btn(String text, int color, View.OnClickListener l) {
-                  TextView b = tv(text, 12, Color.WHITE, true);
-                  b.setGravity(Gravity.CENTER);
-                  b.setBackground(bg(color, 8));
-                  b.setPadding(dp(4), dp(9), dp(4), dp(9));
-                  b.setOnClickListener(l);
-                  return b;
-              }
-
-              private void addW(LinearLayout row, View v) {
-                  LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                  p.setMargins(dp(2), dp(2), dp(2), dp(2));
-                  row.addView(v, p);
-              }
-
-              private LinearLayout row() {
-                  LinearLayout r = new LinearLayout(this);
-                  r.setOrientation(LinearLayout.HORIZONTAL);
-                  return r;
-              }
-
-              // ---------- Build overlay ----------
-              private void buildOverlay() {
-                  prefs = getSharedPreferences("cfg", MODE_PRIVATE);
-                  wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-
-                  root = new LinearLayout(this);
-                  root.setOrientation(LinearLayout.VERTICAL);
-                  root.setPadding(dp(10), dp(8), dp(10), dp(10));
-                  root.setBackground(bg(0xEE0B1F17, 16));
-
-                  // Header (drag zone)
-                  LinearLayout header = row();
-                  header.setGravity(Gravity.CENTER_VERTICAL);
-                  TextView title = tv("● SIYAL SCANNER", 12, 0xFF7CFFB2, true);
-                  LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                  header.addView(title, tp);
-                  TextView min = tv("  —  ", 16, Color.WHITE, true);
-                  min.setOnClickListener(new View.OnClickListener() {
-                      @Override
-                      public void onClick(View v) {
-                          body.setVisibility(body.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
-                      }
-                  });
-                  header.addView(min);
-                  TextView close = tv("  ✕  ", 16, 0xFFFF7675, true);
-                  close.setOnClickListener(new View.OnClickListener() {
-                      @Override
-                      public void onClick(View v) {
-                          stopSelf();
-                      }
-                  });
-                  header.addView(close);
-                  root.addView(header);
-
-                  header.setOnTouchListener(new View.OnTouchListener() {
-                      int sx, sy;
-                      float tx, ty;
-
-                      @Override
-                      public boolean onTouch(View v, MotionEvent e) {
-                          switch (e.getAction()) {
-                              case MotionEvent.ACTION_DOWN:
-                                  sx = lp.x;
-                                  sy = lp.y;
-                                  tx = e.getRawX();
-                                  ty = e.getRawY();
-                                  return true;
-                              case MotionEvent.ACTION_MOVE:
-                                  lp.x = sx + (int) (e.getRawX() - tx);
-                                  lp.y = sy + (int) (e.getRawY() - ty);
-                                  wm.updateViewLayout(root, lp);
-                                  return true;
-                              default:
-                                  return false;
-                          }
-                      }
-                  });
-
-                  body = new LinearLayout(this);
-                  body.setOrientation(LinearLayout.VERTICAL);
-                  root.addView(body);
-
-                  // Stats reyèl
-                  LinearLayout stats = row();
-                  tvWins = tv("", 13, GREEN, true);
-                  tvLosses = tv("", 13, RED, true);
-                  tvRate = tv("", 13, Color.WHITE, true);
-                  tvWins.setGravity(Gravity.CENTER);
-                  tvLosses.setGravity(Gravity.CENTER);
-                  tvRate.setGravity(Gravity.CENTER);
-                  addW(stats, tvWins);
-                  addW(stats, tvLosses);
-                  addW(stats, tvRate);
-                  body.addView(stats);
-
-                  // Siyal
-                  tvSignal = tv("WAIT", 30, GRAY, true);
-                  tvSignal.setGravity(Gravity.CENTER);
-                  tvSignal.setBackground(bg(0xFF12352A, 12));
-                  tvSignal.setPadding(dp(4), dp(8), dp(4), dp(8));
-                  LinearLayout.LayoutParams sp1 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                  sp1.topMargin = dp(6);
-                  body.addView(tvSignal, sp1);
-
-                  tvStrength = tv("", 11, 0xFFB2C9BE, false);
-                  body.addView(tvStrength);
-                  bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-                  bar.setMax(100);
-                  body.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)));
-
-                  tvTrend = tv("", 12, Color.WHITE, false);
-                  tvPattern = tv("", 12, Color.WHITE, false);
-                  tvQuality = tv("", 12, Color.WHITE, false);
-                  tvAmount = tv("", 12, 0xFFFFD166, true);
-                  body.addView(tvTrend);
-                  body.addView(tvPattern);
-                  body.addView(tvQuality);
-                  body.addView(tvAmount);
-
-                  // Dènye bouji
-                  candleRow = row();
-                  candleRow.setGravity(Gravity.CENTER_VERTICAL);
-                  candleRow.setMinimumHeight(dp(26));
-                  LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                  cp.topMargin = dp(6);
-                  body.addView(candleRow, cp);
-
-                  // Bouton antre bouji
-                  LinearLayout in = row();
-                  addW(in, btn("VÈT", GREEN, new Add(1)));
-                  addW(in, btn("WOUJ", RED, new Add(-1)));
-                  addW(in, btn("DOJI", GRAY, new Add(0)));
-                  addW(in, btn("↩", 0xFF34495E, new View.OnClickListener() {
-                      @Override
-                      public void onClick(View v) {
-                          if (!candles.isEmpty()) candles.remove(candles.size() - 1);
-                          refresh();
-                      }
-                  }));
-                  body.addView(in);
-
-                  // Rezilta òdè
-                  TextView lbl = tv("Rezilta dènye òdè ou a:", 10, 0xFFB2C9BE, false);
-                  body.addView(lbl);
-                  LinearLayout res = row();
-                  addW(res, btn("✔ WIN", 0xFF1E8449, new View.OnClickListener() {
-                      @Override
-                      public void onClick(View v) {
-                          record(true);
-                      }
-                  }));
-                  addW(res, btn("✘ LOSS", 0xFFA93226, new View.OnClickListener() {
-                      @Override
-                      public void onClick(View v) {
-                          record(false);
-                      }
-                  }));
-                  body.addView(res);
-
-                  body.addView(tv("Pa konsèy finansye. Pa gen garanti.", 9, 0xFF7F8C8D, false));
-
-                  int type = Build.VERSION.SDK_INT >= 26
-                          ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                          : WindowManager.LayoutParams.TYPE_PHONE;
-                  lp = new WindowManager.LayoutParams(
-                          dp(260),
-                          WindowManager.LayoutParams.WRAP_CONTENT,
-                          type,
-                          WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                          PixelFormat.TRANSLUCENT);
-                  lp.gravity = Gravity.TOP | Gravity.START;
-                  lp.x = dp(10);
-                  lp.y = dp(120);
-
-                  wm.addView(root, lp);
-                  refresh();
-              }
-
-              private class Add implements View.OnClickListener {
-                  private final int v;
-
-                  Add(
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.5
+      - run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: siyal-scanner-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          
